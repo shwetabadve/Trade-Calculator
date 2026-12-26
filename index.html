@@ -18,7 +18,7 @@ section{border-radius:13px;overflow:hidden}.budget{background:#e8eff5}.order{bac
 .section-head{display:flex;gap:9px;align-items:center;padding:10px 13px;font-size:16px;font-weight:700;margin:0}.budget .section-head{background:#adc4da}.order .section-head{background:#c3b4d6}.verdict .section-head{background:#d5c3a5}
 .inside{padding:12px 13px;display:grid;gap:12px}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.field{display:flex;flex-direction:column;gap:5px;min-width:0}label,.label{font-size:13px;font-weight:650;color:#20252b}
 input{appearance:none;width:100%;min-width:0;border:1.5px solid var(--blue);border-radius:8px;background:white;color:var(--ink);font:650 22px system-ui;padding:9px 10px;height:46px;font-variant-numeric:tabular-nums}input::placeholder{color:#8a94a1;font-size:17px;font-weight:450}input:focus-visible,button:focus-visible{outline:3px solid #326ba8;outline-offset:2px}input[aria-invalid=true]{border-color:var(--red)}
-.budget input{font-size:20px;height:42px}.hint{font-size:11.5px;line-height:1.35;color:var(--sub);margin:0}.hint.red{color:var(--red)}.hint.green{color:var(--green)}[hidden]{display:none!important}
+.budget input{font-size:20px;height:42px}.risk-value{height:42px;background:#d3e2ed;font-size:clamp(17px,5vw,23px);overflow-wrap:anywhere}.risk-value svg{color:#476c91}.hint{font-size:11.5px;line-height:1.35;color:var(--sub);margin:0}.hint.red{color:var(--red)}.hint.green{color:var(--green)}[hidden]{display:none!important}
 .qty{height:46px;border-radius:8px;background:#d8cde5;display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-size:26px;font-weight:750;color:#15191f}.qty svg{color:#59496d}
 .direction{display:grid;grid-template-columns:1fr 1fr;gap:8px}.direction button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;border:1px solid #b5a9c5;background:white;border-radius:8px;height:42px;font:700 14px system-ui;color:var(--green);cursor:pointer}.direction .short{color:var(--red)}.direction button[aria-pressed=true]{background:#c8ddce;border:2px solid #36734c}.direction .short[aria-pressed=true]{background:#e8caca;border:2px solid var(--red)}.direction .check{width:15px;height:15px;visibility:hidden}.direction button[aria-pressed=true] .check{visibility:visible}.direction svg{width:17px;height:17px}
 .position{display:flex;justify-content:space-between;gap:6px;align-items:center;border-top:1px solid #d0c5de;padding-top:10px;font-size:13px;font-weight:600}.position output{font-size:19px;font-weight:750;overflow-wrap:anywhere}
@@ -47,10 +47,12 @@ input{appearance:none;width:100%;min-width:0;border:1.5px solid var(--blue);bord
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
 </defs></svg>
 <main>
-<header><div><h1>Trade Calculator</h1><p>Position sizing &amp; risk management · V1.1</p></div><svg aria-hidden="true"><use href="#i-calc"/></svg></header>
+<header><div><h1>Trade Calculator</h1><p>Position sizing &amp; risk management · V1.2</p></div><svg aria-hidden="true"><use href="#i-calc"/></svg></header>
 <section class="budget"><h2 class="section-head"><svg aria-hidden="true"><use href="#i-wallet"/></svg>Trade Budget</h2><div class="inside"><div class="grid">
-<div class="field"><label for="capital">Available capital ($)</label><input id="capital" inputmode="decimal" type="text" value="7000" autocomplete="off" spellcheck="false"><p class="hint short-help" hidden>Maximum value of shares you choose to borrow and sell, within your short-selling buying power.</p></div>
-<div class="field"><label for="risk">Maximum loss ($)</label><input id="risk" inputmode="decimal" type="text" value="100" autocomplete="off" spellcheck="false"><p class="hint short-help" hidden>Maximum planned dollar loss you are willing to risk.</p></div>
+<div class="field"><label for="capital">Available capital ($)</label><input id="capital" inputmode="decimal" type="text" value="7000" autocomplete="off" spellcheck="false"><p class="hint">Trading capital, excluding extra margin buying power.</p></div>
+<div class="field"><span class="label">Maximum risk (2%)</span><div class="qty risk-value"><output id="risk">—</output><svg aria-hidden="true"><use href="#i-calc"/></svg></div><p class="hint">Automatically calculated.</p></div>
+<div class="field"><label for="existing">Open trade risk ($)</label><input id="existing" inputmode="decimal" type="text" value="0" autocomplete="off" spellcheck="false"><p class="hint">Total planned risk on all other open trades.</p></div>
+<div class="field"><span class="label">Remaining risk budget</span><div class="qty risk-value"><output id="remaining">—</output><svg aria-hidden="true"><use href="#i-calc"/></svg></div></div>
 </div></div></section>
 <section class="order"><h2 class="section-head"><svg aria-hidden="true"><use href="#i-sliders"/></svg>Order Parameters</h2><div class="inside">
 <div class="direction" aria-label="Trade direction"><button id="long" aria-pressed="true"><svg><use href="#i-up"/></svg>LONG<svg class="check"><use href="#i-check"/></svg></button><button id="short" class="short" aria-pressed="false"><svg><use href="#i-down"/></svg>SHORT<svg class="check"><use href="#i-check"/></svg></button></div>
@@ -70,47 +72,50 @@ input{appearance:none;width:100%;min-width:0;border:1.5px solid var(--blue);bord
 </div></section>
 <div class="actions"><button id="reset"><svg aria-hidden="true"><use href="#i-reset"/></svg>Next trade</button><button class="primary" id="copy" disabled><svg aria-hidden="true"><use href="#i-copy"/></svg><span id="copy-label">Copy order</span></button></div>
 <div class="legend"><span><i></i>Manual input</span><span><svg aria-hidden="true"><use href="#i-calc"/></svg>Auto-calculated</span></div>
-<p class="disclaimer">Minimum 1:2 risk-to-reward. Whole shares; no additional leverage. Excludes fees, slippage and broker margin requirements. Actual loss can exceed planned loss. Verdict is numerical eligibility, not chart or broker confirmation.</p>
+<p class="disclaimer">Minimum 1:2 risk-to-reward; maximum 2% combined planned open risk. Whole shares; no additional leverage. Excludes fees, slippage and broker margin requirements. Actual loss can exceed planned loss. Verdict is numerical eligibility, not chart or broker confirmation.</p>
 </main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),scale=10000;
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/scale);
 const price=n=>new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:4,useGrouping:false}).format(n/scale);
-function units(raw){const v=String(raw).trim().replace(/,/g,'');if(!/^(?:\d+(?:\.\d{0,4})?|\.\d{1,4})$/.test(v))return null;const [a,b='']=v.split('.');const n=Number(a||0)*scale+Number(b.padEnd(4,'0'));return Number.isSafeInteger(n)&&n>0?n:null}
-function calculate({capital,risk,entry,stop,target,side}){
-const c=units(capital),r=units(risk),e=units(entry),s=units(stop),t=units(target),short=side==='short';
+function units(raw,allowZero=false){const v=String(raw).trim().replace(/,/g,'');if(!/^(?:\d+(?:\.\d{0,4})?|\.\d{1,4})$/.test(v))return null;const [a,b='']=v.split('.');const n=Number(a||0)*scale+Number(b.padEnd(4,'0'));return Number.isSafeInteger(n)&&(allowZero?n>=0:n>0)?n:null}
+function calculate({capital,existing,entry,stop,target,side}){
+const c=units(capital),open=units(existing,true),e=units(entry),s=units(stop),t=units(target),short=side==='short';
+const limit=c===null?null:Math.floor(c/5000)*100; // 2%, rounded down to whole cents in fixed-point units
+const r=limit===null||open===null?null:Math.max(0,limit-open);
 const sizing=c!==null&&r!==null&&e!==null&&s!==null&&(short?s>e:s<e);
 const valid=sizing&&t!==null&&(short?t<e:t>e);
 const d=sizing?Math.abs(e-s):0,w=valid?Math.abs(t-e):0;
 const qty=sizing?Math.min(Math.floor(c/e),Math.floor(r/d)):0;
 const ratio=valid?w/d:0;
 const pass=valid&&qty>0&&w>=2*d;
-return {sizing,valid,qty,ratio,pass,e,s,t,d,w,position:sizing?qty*e:0,loss:sizing?qty*d:0,profit:valid?qty*w:0};
+return {limit,open,remaining:r,sizing,valid,qty,ratio,pass,e,s,t,d,w,position:sizing?qty*e:0,loss:sizing?qty*d:0,profit:valid?qty*w:0};
 }
 let side='long',current;
-try{for(const key of ['capital','risk']){const v=localStorage.getItem(key==='risk'?'risk':'trade-capital-v1.1');if(units(v))$(key).value=v}}catch{}
+try{const v=localStorage.getItem('trade-capital-v1.1');if(units(v))$('capital').value=v;const open=localStorage.getItem('trade-open-risk-v1.2');if(units(open,true)!==null)$('existing').value=open}catch{}
 function render(){
-const inputs=Object.fromEntries(['capital','risk','entry','stop','target'].map(k=>[k,$(k).value]));
+const inputs=Object.fromEntries(['capital','existing','entry','stop','target'].map(k=>[k,$(k).value]));
 current=calculate({...inputs,side});const a=current;
-for(const k of ['capital','risk','entry','stop','target'])$(k).setAttribute('aria-invalid',String(inputs[k].trim()!==''&&units(inputs[k])===null));
+for(const k of ['capital','existing','entry','stop','target'])$(k).setAttribute('aria-invalid',String(inputs[k].trim()!==''&&units(inputs[k],k==='existing')===null));
+$('risk').textContent=a.limit===null?'—':money(a.limit);$('remaining').textContent=a.remaining===null?'—':money(a.remaining);
 if(a.e&&a.s&&(side==='short'?a.s<=a.e:a.s>=a.e))$('stop').setAttribute('aria-invalid','true');
 if(a.e&&a.t&&(side==='short'?a.t>=a.e:a.t<=a.e))$('target').setAttribute('aria-invalid','true');
 $('qty').textContent=a.sizing?a.qty.toLocaleString('en-US'):'—';
 $('position').textContent=a.sizing?money(a.position):'—';
 $('loss').textContent=a.sizing?'−'+money(a.loss):'—';
 $('profit').textContent=a.valid?'+'+money(a.profit):'—';
-$('ratio').textContent=a.valid?'1 : '+a.ratio.toFixed(2):'—';
+$('ratio').textContent=a.valid?'1 : '+(a.w<2*a.d&&a.ratio>=1.995?'1.99+':a.ratio.toFixed(2)):'—';
 $('ratio').className=!a.valid?'neutral':a.w>=2*a.d?'green':a.w>=a.d?'amber':'red';
 $('bar').hidden=!(a.valid&&a.qty>0);$('riskbar').style.width=(a.valid?100/(1+a.ratio):0)+'%';
 $('status').textContent=!a.valid?'WAIT':a.pass?'TAKE TRADE':'SKIP TRADE';
 $('status-wrap').className='status '+(!a.valid?'neutral':a.pass?'green':'red');
 $('status-icon').setAttribute('href',!a.valid?'#i-clock':a.pass?'#i-ok':'#i-no');
-$('reason').textContent=!a.valid?(Object.values(inputs).some(x=>!x.trim())?'Enter your trade budget and prices.':Object.values(inputs).some(x=>units(x)===null)?'Use positive numbers with up to four decimal places.':side==='short'?'Stop must be above entry; target below entry.':'Stop must be below entry; target above entry.'):a.qty===0?'Insufficient capital or risk allowance for one share.':a.pass?'Risk criteria met · Confirm chart setup.':'Minimum 1:2 risk-to-reward not met.';
+$('reason').textContent=!a.valid?(Object.values(inputs).some(x=>!x.trim())?'Enter your trade budget and prices.':Object.entries(inputs).some(([k,x])=>units(x,k==='existing')===null)?'Use positive prices and capital, and nonnegative open risk (up to four decimal places).':side==='short'?'Stop must be above entry; target below entry.':'Stop must be below entry; target above entry.'):a.remaining===0?'No remaining risk budget.':a.qty===0?'Insufficient capital or risk allowance for one share.':a.pass?'Risk criteria met · Confirm chart setup.':'Minimum 1:2 risk-to-reward not met.';
 $('copy').disabled=!a.pass;
-try{if(units(inputs.capital))localStorage.setItem('trade-capital-v1.1',inputs.capital);if(units(inputs.risk))localStorage.setItem('risk',inputs.risk)}catch{}
+try{if(units(inputs.capital))localStorage.setItem('trade-capital-v1.1',inputs.capital);if(units(inputs.existing,true)!==null)localStorage.setItem('trade-open-risk-v1.2',inputs.existing)}catch{}
 }
-for(const id of ['capital','risk','entry','stop','target'])$(id).addEventListener('input',render);
+for(const id of ['capital','existing','entry','stop','target'])$(id).addEventListener('input',render);
 function changeSide(next){if(side===next)return;side=next;$('stop').value='';$('target').value='';for(const id of ['long','short'])$(id).setAttribute('aria-pressed',String(id===side));document.querySelectorAll('.short-help').forEach(n=>n.hidden=side!=='short');render()}
 $('long').onclick=()=>changeSide('long');$('short').onclick=()=>changeSide('short');
 $('reset').onclick=()=>{for(const id of ['entry','stop','target'])$(id).value='';render();$('entry').focus()};
@@ -120,3 +125,4 @@ if('serviceWorker'in navigator&&location.protocol==='https:'){navigator.serviceW
 </script>
 </body>
 </html>
+
