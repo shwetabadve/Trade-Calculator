@@ -64,6 +64,42 @@ input[aria-invalid=true]{border-color:var(--red);box-shadow:0 0 0 1px var(--red)
 .disclaimer{color:var(--muted);font-size:10.5px;line-height:1.35;text-align:center;margin:0 3px}
 @media(max-width:460px){body{padding-left:9px;padding-right:9px}main{gap:9px}.inside{padding:10px;gap:10px}.grid.three{gap:7px}.grid{gap:9px}.field{grid-template-rows:auto 46px auto}.grid.three>.field{grid-template-rows:minmax(30px,auto) 46px auto}input,.calc-value{height:46px;padding:6px 7px;font-size:20px}.calc-value svg{width:14px;height:14px}.budget .calc-value{font-size:clamp(15px,4.65vw,20px)}.hint{font-size:10px}.section-head{padding:8px 10px}.status svg{width:23px;height:23px}.status output{font-size:clamp(16px,4.9vw,23px)}.decision .label{font-size:12px}.section-note{font-size:9px}}
 @media(max-width:350px){body{padding-left:6px;padding-right:6px}.inside{padding:8px}.grid.three{gap:5px}label,.label{font-size:11px}input,.calc-value{font-size:17px;padding:6px}.budget .calc-value svg{display:none}}
+
+/* All fields use the same fixed label and input tracks. Helper text cannot shift inputs. */
+:root{--field-height:52px;--label-height:16px}
+.field,.grid.three>.field{
+  grid-template-rows:var(--label-height) var(--field-height) auto;
+  align-content:start;align-items:start;align-self:stretch;gap:5px
+}
+.field>label,.field>.label{align-self:end;white-space:nowrap;line-height:1.2}
+.field>.hint{white-space:nowrap;line-height:1.3}
+@media(max-width:460px){
+  :root{--field-height:46px;--label-height:15px}
+  .budget .grid.three{grid-template-columns:minmax(0,1fr) minmax(0,.85fr) minmax(0,1.25fr)}
+  .grid.three>.field>label,.grid.three>.field>.label{
+    font-size:clamp(10px,2.85vw,12px);letter-spacing:-.15px
+  }
+  .grid.three>.field>.hint{font-size:clamp(9px,2.5vw,10.5px);letter-spacing:-.1px}
+}
+@media(max-width:350px){
+  .budget .grid.three>.field>.hint{font-size:9px}
+  .budget .grid.three>.field>label,.budget .grid.three>.field>.label{font-size:10px;letter-spacing:-.2px}
+}
+
+/* Explicit shared tracks and wider risk column, including iOS text autosizing. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.budget .grid.three{grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,1.32fr)}
+.field,.grid.three>.field{grid-template-rows:18px var(--field-height) 16px;align-content:start;align-self:start}
+.field>label,.field>.label{grid-row:1;white-space:nowrap!important;align-self:center;line-height:16px}
+.field>input,.field>.calc-value{grid-row:2;align-self:start;margin:0;height:var(--field-height)}
+.field>.hint{grid-row:3;white-space:nowrap!important;line-height:14px}
+@media(max-width:460px){
+ .budget .grid.three{grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,1.4fr);gap:6px}
+ .budget .field>label,.budget .field>.label{font-size:clamp(9px,2.65vw,11.5px);letter-spacing:-.2px}
+ .budget .field>.hint{font-size:clamp(8px,2.35vw,10px)}
+ .budget .calc-value svg{display:none}
+ .budget .calc-value output{white-space:nowrap;overflow-wrap:normal}
+}
 </style>
 </head>
 <body>
@@ -83,26 +119,26 @@ input[aria-invalid=true]{border-color:var(--red);box-shadow:0 0 0 1px var(--red)
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
 </defs></svg>
 <main>
-<header><div><h1>Trade Calculator</h1><p>Size your trade. Manage risk. Validate your entry.</p></div><div class="header-mark"><svg aria-hidden="true"><use href="#i-calc"/></svg><span>V1.4</span></div></header>
+<header><div><h1>Trade Calculator</h1><p>Size your trade. Manage risk. Validate your entry.</p></div><div class="header-mark"><svg aria-hidden="true"><use href="#i-calc"/></svg><span>V1.4.3</span></div></header>
 <section class="budget" aria-labelledby="daily-heading">
 <h2 class="section-head" id="daily-heading"><svg aria-hidden="true"><use href="#i-wallet"/></svg>Daily Risk Budget<span class="section-note">2% DAILY LIMIT</span></h2>
 <div class="inside"><div class="grid three">
-<div class="field"><label for="start">Start-of-Day Capital ($)</label><input id="start" inputmode="decimal" type="text" placeholder="0.00" autocomplete="off" spellcheck="false"><p class="hint">Set once daily.</p></div>
-<div class="field" id="pnl-field"><label for="pnl">Today's Realized P&amp;L ($)</label><input id="pnl" inputmode="text" type="text" value="0" autocomplete="off" spellcheck="false"><p class="hint">Daily loss limit: <span id="daily-limit">—</span></p></div>
-<div class="field calculated"><span class="label" id="risk-label">Max Allowable Risk</span><div class="calc-value" id="risk-box"><output id="risk" aria-labelledby="risk-label">—</output><svg aria-hidden="true"><use href="#i-calc"/></svg></div><p class="hint">Available for next trade.</p></div>
+<div class="field"><label for="start">Starting Capital</label><input id="start" inputmode="decimal" type="text" placeholder="0.00" autocomplete="off" spellcheck="false"><p class="hint">Set once daily.</p></div>
+<div class="field" id="pnl-field"><label for="pnl">Today's P&amp;L</label><input id="pnl" aria-label="Today’s realized P&L in dollars" inputmode="text" type="text" value="0" autocomplete="off" spellcheck="false"><p class="hint">Daily limit: <span id="daily-limit">—</span></p></div>
+<div class="field calculated"><span class="label" id="risk-label">Max Allowable Risk</span><div class="calc-value" id="risk-box"><output id="risk" aria-labelledby="risk-label">—</output><svg aria-hidden="true"><use href="#i-calc"/></svg></div><p class="hint">For next trade.</p></div>
 </div></div></section>
 <section class="order" aria-labelledby="order-heading">
 <h2 class="section-head" id="order-heading"><svg aria-hidden="true"><use href="#i-sliders"/></svg>Current Trade Plan</h2>
 <div class="inside">
 <div class="direction" aria-label="Trade direction"><button id="long" class="long" aria-pressed="true"><svg aria-hidden="true"><use href="#i-up"/></svg>LONG<svg class="check" aria-hidden="true"><use href="#i-check"/></svg></button><button id="short" class="short" aria-pressed="false"><svg aria-hidden="true"><use href="#i-down"/></svg>SHORT<svg class="check" aria-hidden="true"><use href="#i-check"/></svg></button></div>
 <div class="grid">
-<div class="field"><label for="capital">Capital for Current Trade ($)</label><input id="capital" inputmode="decimal" type="text" value="7000" autocomplete="off" spellcheck="false"><p class="hint">Maximum capital to allocate.</p></div>
+<div class="field"><label for="capital">Capital for Trade</label><input id="capital" inputmode="decimal" type="text" value="7000" autocomplete="off" spellcheck="false"><p class="hint">Max allocation.</p></div>
 <div class="field calculated"><span class="label" id="qty-label">Number of Shares</span><div class="calc-value"><output id="qty" aria-labelledby="qty-label">—</output><svg aria-hidden="true"><use href="#i-calc"/></svg></div><p class="hint"><span id="position-label">Capital utilized</span>: <span id="position">—</span></p></div>
 </div>
 <div class="grid three price-row">
-<div class="field"><label for="entry">Entry Price ($)</label><input id="entry" inputmode="decimal" type="text" placeholder="Entry" autocomplete="off" spellcheck="false"><p class="hint short-help" hidden>Sell price.</p></div>
-<div class="field stop-field"><label for="stop">Stop Loss ($)</label><input id="stop" inputmode="decimal" type="text" placeholder="Stop" autocomplete="off" spellcheck="false"><p class="hint red" id="risk-share">—</p></div>
-<div class="field target-field"><label for="target">Take Profit ($)</label><input id="target" inputmode="decimal" type="text" placeholder="Target" autocomplete="off" spellcheck="false"><p class="hint green" id="reward-share">—</p></div>
+<div class="field"><label for="entry">Entry Price</label><input id="entry" inputmode="decimal" type="text" placeholder="Entry" autocomplete="off" spellcheck="false"><p class="hint short-help" hidden>Sell price.</p></div>
+<div class="field stop-field"><label for="stop">Stop Loss</label><input id="stop" inputmode="decimal" type="text" placeholder="Stop" autocomplete="off" spellcheck="false"><p class="hint red" id="risk-share">—</p></div>
+<div class="field target-field"><label for="target">Take Profit</label><input id="target" inputmode="decimal" type="text" placeholder="Target" autocomplete="off" spellcheck="false"><p class="hint green" id="reward-share">—</p></div>
 </div>
 </div></section>
 <section class="verdict" aria-labelledby="verdict-heading"><h2 class="section-head" id="verdict-heading"><svg aria-hidden="true"><use href="#i-chart"/></svg>Verdict</h2><div class="inside" aria-live="polite">
@@ -110,7 +146,7 @@ input[aria-invalid=true]{border-color:var(--red);box-shadow:0 0 0 1px var(--red)
 <div class="bar inactive" id="bar" role="img" aria-label="Risk and reward not calculated"><span id="riskbar"></span><span></span></div>
 <div class="decision">
 <div><span class="label">Risk-to-Reward</span><output id="ratio" class="neutral">—</output><p class="hint">Minimum required: 1:2</p></div>
-<div class="decision-right"><div class="status neutral" id="status-wrap"><svg aria-hidden="true"><use id="status-icon" href="#i-clock"/></svg><output id="status">WAIT</output></div><p id="reason" class="reason">Enter your daily budget and trade prices.</p></div>
+<div class="decision-right"><div class="status neutral" id="status-wrap"><svg aria-hidden="true"><use id="status-icon" href="#i-clock"/></svg><output id="status">WAIT</output></div><p id="reason" class="reason">Enter budget and prices.</p></div>
 </div>
 <div class="short-note short-help" hidden><svg aria-hidden="true"><use href="#i-info"/></svg><span>Stop above entry; target below entry. The capital figure limits short-sale notional, not broker margin. Verify borrow availability and broker margin requirements.</span></div>
 </div></section>
@@ -216,12 +252,12 @@ function render(){
   let reason;
   if(a.exhausted)reason='Daily risk allowance exhausted.';
   else if(invalid)reason='Check input values. P&L may be negative; other amounts must be positive.';
-  else if(a.day===null||a.p===null)reason='Enter your start-of-day capital and realized P&L.';
+  else if(a.day===null||a.p===null)reason='Enter daily capital and P&L.';
   else if(fieldNames.some(k=>!inputs[k].trim()))reason='Enter your trade budget and prices.';
   else if(!a.stopValid||!a.targetValid)reason=side==='short'?'Stop above entry; target below.':'Stop below entry; target above.';
   else if(!a.safe)reason='Calculated payoff is outside the supported range.';
   else if(a.qty===0)reason='Insufficient capital or risk allowance for one share.';
-  else if(a.pass)reason='Risk criteria met. Confirm your setup.';
+  else if(a.pass)reason='Confirm your setup.';
   else reason='Risk-to-reward below 1:2.';
   $('reason').textContent=reason;
   $('copy').disabled=!a.pass;
@@ -259,3 +295,4 @@ if('serviceWorker'in navigator&&location.protocol==='https:'){navigator.serviceW
 </script>
 </body>
 </html>
+
