@@ -119,12 +119,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
 </defs></svg>
 <main>
-<header><div><h1>Trade Calculator</h1><p>Size your trade. Manage risk. Validate your entry.</p></div><div class="header-mark"><svg aria-hidden="true"><use href="#i-calc"/></svg><span>V1.4.3</span></div></header>
+<header><div><h1>Trade Calculator</h1><p>Size your trade. Manage risk. Validate your entry.</p></div><div class="header-mark"><svg aria-hidden="true"><use href="#i-calc"/></svg><span>V1.5.1</span></div></header>
 <section class="budget" aria-labelledby="daily-heading">
 <h2 class="section-head" id="daily-heading"><svg aria-hidden="true"><use href="#i-wallet"/></svg>Daily Risk Budget<span class="section-note">2% DAILY LIMIT</span></h2>
 <div class="inside"><div class="grid three">
 <div class="field"><label for="start">Starting Capital</label><input id="start" inputmode="decimal" type="text" placeholder="0.00" autocomplete="off" spellcheck="false"><p class="hint">Set once daily.</p></div>
-<div class="field" id="pnl-field"><label for="pnl">Today's P&amp;L</label><input id="pnl" aria-label="Today’s realized P&L in dollars" inputmode="text" type="text" value="0" autocomplete="off" spellcheck="false"><p class="hint">Daily limit: <span id="daily-limit">—</span></p></div>
+<div class="field" id="pnl-field"><label for="pnl">Today's Losses</label><input id="pnl" aria-label="Today’s cumulative realized losses in dollars" inputmode="decimal" type="text" value="0" autocomplete="off" spellcheck="false"><p class="hint">Daily limit: <span id="daily-limit">—</span></p></div>
 <div class="field calculated"><span class="label" id="risk-label">Max Allowable Risk</span><div class="calc-value" id="risk-box"><output id="risk" aria-labelledby="risk-label">—</output><svg aria-hidden="true"><use href="#i-calc"/></svg></div><p class="hint">For next trade.</p></div>
 </div></div></section>
 <section class="order" aria-labelledby="order-heading">
@@ -151,7 +151,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div class="short-note short-help" hidden><svg aria-hidden="true"><use href="#i-info"/></svg><span>Stop above entry; target below entry. The capital figure limits short-sale notional, not broker margin. Verify borrow availability and broker margin requirements.</span></div>
 </div></section>
 <div class="actions"><button id="reset"><svg aria-hidden="true"><use href="#i-reset"/></svg>Next Trade</button><button class="primary" id="copy" disabled><svg aria-hidden="true"><use href="#i-copy"/></svg><span id="copy-label">Copy Order</span></button></div>
-<p class="disclaimer">One active day trade at a time. Whole shares; no additional leverage assumed. Intraday profits do not expand the original daily loss budget. Excludes fees and slippage; actual losses can exceed planned losses.</p>
+<p class="disclaimer">One active day trade at a time. Whole shares; no additional leverage assumed. Maximum 2% cumulative daily losses. Profits never replenish risk. Excludes fees and slippage; actual losses can exceed planned losses.</p>
 </main>
 <script>
 'use strict';
@@ -169,11 +169,12 @@ function units(raw,{signed=false,zero=false,decimals=4}={}){
   if(!Number.isSafeInteger(n)||(!zero&&n===0))return null;
   return negative?-n:n;
 }
-const amountOpts={decimals:2},pnlOpts={signed:true,zero:true,decimals:2};
+const amountOpts={decimals:2},pnlOpts={zero:true,decimals:2};
 function calculate({start,pnl,capital,entry,stop,target,side}){
   const day=units(start,amountOpts),p=units(pnl,pnlOpts),c=units(capital,amountOpts),e=units(entry),s=units(stop),t=units(target),short=side==='short';
   const limit=day===null?null:Math.floor(day/5000)*100; // 2% of starting capital, rounded down to cents.
-  const r=limit===null||p===null?null:Math.max(0,limit+Math.min(0,p));
+  const remaining=limit===null||p===null?null:Math.max(0,limit-p);
+  const r=remaining;
   const stopValid=e!==null&&s!==null&&(short?s>e:s<e);
   const targetValid=e!==null&&t!==null&&(short?t<e:t>e);
   const d=stopValid?Math.abs(e-s):0,w=targetValid?Math.abs(t-e):0;
@@ -183,14 +184,14 @@ function calculate({start,pnl,capital,entry,stop,target,side}){
   const position=sizing?qty*e:0,loss=sizing?qty*d:0,profit=sizing&&targetValid?qty*w:0;
   const safe=Number.isSafeInteger(profit);
   const valid=sizing&&targetValid&&safe;
-  const exhausted=r===0;
+  const exhausted=remaining===0;
   const pass=valid&&!exhausted&&qty>0&&w>=2*d;
   return {day,p,c,e,s,t,limit,r,stopValid,targetValid,sizing,qty,ratio,position,loss,profit,safe,valid,exhausted,pass,d,w};
 }
 let side='long',current;
 const fieldNames=['start','pnl','capital','entry','stop','target'];
 const validationOpts={start:amountOpts,pnl:pnlOpts,capital:amountOpts};
-const STORAGE='trade-risk-budget-v1.4',CAPITAL_KEY='trade-capital-v1.1';
+const STORAGE='trade-risk-budget-v1.5',CAPITAL_KEY='trade-capital-v1.1';
 function tradingDay(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
 let activeDay=tradingDay();
 try{
@@ -198,6 +199,13 @@ try{
   if(state?.day===activeDay){
     if(units(state.start,amountOpts)!==null)$('start').value=state.start;
     if(state.pnl===''||units(state.pnl,pnlOpts)!==null)$('pnl').value=state.pnl;
+  }
+  if(state?.day!==activeDay){
+    const old=JSON.parse(localStorage.getItem('trade-risk-budget-v1.4')||'null');
+    if(old?.day===activeDay){
+      if(units(old.start,amountOpts)!==null)$('start').value=old.start;
+      $('pnl').value='';
+    }
   }
   const prior=localStorage.getItem(CAPITAL_KEY);
   if(units(prior,amountOpts)!==null)$('capital').value=prior;
@@ -225,8 +233,8 @@ function render(){
   for(const k of fieldNames)$(k).setAttribute('aria-invalid',String(inputs[k].trim()!==''&&units(inputs[k],validationOpts[k])===null));
   if(a.e!==null&&a.s!==null&&!a.stopValid)$('stop').setAttribute('aria-invalid','true');
   if(a.e!==null&&a.t!==null&&!a.targetValid)$('target').setAttribute('aria-invalid','true');
-  $('pnl-field').classList.toggle('negative',a.p!==null&&a.p<0);
-  $('pnl-field').classList.toggle('positive',a.p!==null&&a.p>0);
+  $('pnl-field').classList.toggle('negative',a.p!==null&&a.p>0);
+  $('pnl-field').classList.remove('positive');
   $('daily-limit').textContent=a.limit===null?'—':money(a.limit);
   $('risk').textContent=a.r===null?'—':money(a.r);
   $('risk-box').classList.toggle('exhausted',a.exhausted);
@@ -251,8 +259,8 @@ function render(){
   const invalid=fieldNames.some(k=>inputs[k].trim()!==''&&units(inputs[k],validationOpts[k])===null);
   let reason;
   if(a.exhausted)reason='Daily risk allowance exhausted.';
-  else if(invalid)reason='Check input values. P&L may be negative; other amounts must be positive.';
-  else if(a.day===null||a.p===null)reason='Enter daily capital and P&L.';
+  else if(invalid)reason='Enter losses as a nonnegative amount. Other amounts must be positive.';
+  else if(a.day===null||a.p===null)reason='Enter daily capital and losses.';
   else if(fieldNames.some(k=>!inputs[k].trim()))reason='Enter your trade budget and prices.';
   else if(!a.stopValid||!a.targetValid)reason=side==='short'?'Stop above entry; target below.':'Stop below entry; target above.';
   else if(!a.safe)reason='Calculated payoff is outside the supported range.';
